@@ -231,7 +231,8 @@ either **compose a new email** to `GMAIL_USERNAME` with the command as subject,
 or **forward** an existing notification and overwrite the subject. The server
 deliberately scans only the Subject header to avoid acting on quoted footers.
 
-After applying the command, the server sends a 1-line confirmation email and
+After applying the command, the server sends a 1-line confirmation email to the
+subscriber's registered address (not the sender, which is unauthenticated) and
 marks the message read.
 
 - Token lookup is scoped to the `command_token` column; a user can send the
