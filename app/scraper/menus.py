@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 from bs4 import BeautifulSoup
@@ -52,6 +52,42 @@ _MENU_PAGE_RE = re.compile(r"/agenda/(?:menus/)?[^/]*menus?[^/]*\.html$", re.IGN
 # Share links to Acrobat's online viewer; the only other source we open in a browser.
 _ACROBAT_RE = re.compile(r"^https://acrobat\.adobe\.com/id/urn:aaid:sc:[A-Za-z0-9:-]+$")
 _MAX_PDF_BYTES = 25 * 1024 * 1024
+_MAX_IMAGE_BYTES = 10 * 1024 * 1024
+# Menu images we keep and serve back from /menu_image: extension -> leading magic bytes.
+IMAGE_TYPES = {
+    ".png": (b"\x89PNG\r\n\x1a\n",),
+    ".jpg": (b"\xff\xd8\xff",),
+    ".jpeg": (b"\xff\xd8\xff",),
+    ".gif": (b"GIF87a", b"GIF89a"),
+    ".webp": (b"RIFF",),
+}
+
+
+class OffSiteURL(Exception):
+    """Raised when the scraper is about to request a URL outside the hotel site."""
+
+
+def _site_host() -> str:
+    return (urlsplit(get_settings().site_root).hostname or "").lower()
+
+
+def _on_site(url: str) -> bool:
+    """Only plain http(s) links on the hotel's own host are followed: the pages are third-party
+    content, and an injected link must not make us fetch internal or LAN addresses."""
+    parts = urlsplit(url)
+    return parts.scheme in ("http", "https") and (parts.hostname or "").lower() == _site_host()
+
+
+def _guard_request(request: httpx.Request) -> None:
+    # httpx runs request hooks for every hop, so this also stops redirects that leave the site.
+    if not _on_site(str(request.url)):
+        raise OffSiteURL(f"refusing off-site request: {request.url.host}")
+
+
+def _image_ext(url: str) -> str | None:
+    path = urlsplit(url).path.lower()
+    ext = path[path.rfind(".") :] if "." in path.rsplit("/", 1)[-1] else ""
+    return ext if ext in IMAGE_TYPES else None
 
 
 @dataclass
@@ -95,7 +131,7 @@ def _parse_listing(html: str, base_url: str) -> list[MenuListing]:
     seen: set[str] = set()
     for a in soup.select("a[href]"):
         full = urljoin(base_url, a.get("href", ""))
-        if full in seen or not _MENU_PAGE_RE.search(full.split("?")[0]):
+        if full in seen or not _on_site(full) or not _MENU_PAGE_RE.search(urlsplit(full).path):
             continue
         title = a.get_text(strip=True) or "Menu"
         ws, we = _parse_date_range(title)
@@ -112,7 +148,9 @@ def _parse_menu_image(html: str, base_url: str) -> str | None:
     for img in soup.select("img.img-center, article img"):
         src = img.get("src")
         if src and "/medias/static/" not in src:  # skip file-type icons (e.g. the PDF glyph)
-            return urljoin(base_url, src)
+            full = urljoin(base_url, src)
+            if _on_site(full) and _image_ext(full):
+                return full
     return None
 
 
@@ -123,7 +161,8 @@ def _parse_menu_pdf_links(html: str, base_url: str) -> list[str]:
     links: list[str] = []
     for a in body.select("a[href]"):
         full = urljoin(base_url, a["href"]).strip()
-        if (full.split("?")[0].lower().endswith(".pdf") or _ACROBAT_RE.match(full)) and full not in links:
+        is_pdf = _on_site(full) and urlsplit(full).path.lower().endswith(".pdf")
+        if (is_pdf or _ACROBAT_RE.match(full)) and full not in links:
             links.append(full)
     return links
 
@@ -242,13 +281,23 @@ def _safe_filename(url: str) -> str:
 
 
 def _download_image(client: httpx.Client, image_url: str, dest_dir: Path) -> str:
-    fname = _safe_filename(image_url)
+    ext = _image_ext(image_url)
+    if not ext:
+        raise ValueError("not an allowed image type")
+    fname = _safe_filename(urlsplit(image_url).path)
     dest = dest_dir / fname
-    if dest.exists() and dest.stat().st_size > 0:
+    if dest.is_file() and dest.stat().st_size > 0:
         return fname
-    r = client.get(image_url, timeout=30.0, follow_redirects=True)
-    r.raise_for_status()
-    dest.write_bytes(r.content)
+    data = bytearray()
+    with client.stream("GET", image_url, timeout=30.0, follow_redirects=True) as r:
+        r.raise_for_status()
+        for chunk in r.iter_bytes():
+            data += chunk
+            if len(data) > _MAX_IMAGE_BYTES:
+                raise ValueError("menu image too large")
+    if not data.startswith(IMAGE_TYPES[ext]):
+        raise ValueError("menu image content does not match its extension")
+    dest.write_bytes(bytes(data))
     return fname
 
 
@@ -264,7 +313,10 @@ def scrape_menus() -> dict:
     error: str | None = None
 
     try:
-        with httpx.Client(headers={"User-Agent": "lycee-scraper/1.0"}) as client:
+        with httpx.Client(
+            headers={"User-Agent": "lycee-scraper/1.0"},
+            event_hooks={"request": [_guard_request]},
+        ) as client:
             html = _fetch(client, settings.menus_index_url)
             listings = _parse_listing(html, settings.menus_index_url)
             summary["total"] = len(listings)

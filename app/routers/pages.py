@@ -107,15 +107,21 @@ def users_page(request: Request, session: Session = Depends(get_session)):
     )
 
 
+_IMAGE_MEDIA_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
+
+
 @router.get("/menu_image/{filename}")
 def menu_image(filename: str):
     settings = get_settings()
+    media_type = _IMAGE_MEDIA_TYPES.get(Path(filename).suffix.lower())
+    if media_type is None:  # only images: anything else would be served as a page on our origin
+        raise HTTPException(status_code=404)
     safe = (settings.menu_images_dir / filename).resolve()
     if settings.menu_images_dir.resolve() not in safe.parents and safe.parent != settings.menu_images_dir.resolve():
         raise HTTPException(status_code=400, detail="invalid path")
     if not safe.is_file():
         raise HTTPException(status_code=404)
-    return FileResponse(str(safe))
+    return FileResponse(str(safe), media_type=media_type)
 
 
 @router.get("/healthz")
