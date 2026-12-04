@@ -58,9 +58,9 @@ def dashboard(request: Request, session: Session = Depends(get_session)):
     address = info.address if info else None
     maps_url = f"https://www.google.com/maps/search/?api=1&query={quote(address)}" if address else None
     return templates.TemplateResponse(
+        request,
         "dashboard.html",
         {
-            "request": request,
             "settings": settings,
             "open_slots": open_slots,
             "last_res": last_res,
@@ -75,9 +75,9 @@ def dashboard(request: Request, session: Session = Depends(get_session)):
 @router.get("/analysis", response_class=HTMLResponse)
 def analysis(request: Request, session: Session = Depends(get_session)):
     return templates.TemplateResponse(
+        request,
         "analysis.html",
         {
-            "request": request,
             "settings": get_effective_settings(session),
         },
     )
@@ -87,9 +87,9 @@ def analysis(request: Request, session: Session = Depends(get_session)):
 def menus(request: Request, session: Session = Depends(get_session)):
     rows = session.query(Menu).order_by(desc(Menu.week_start.is_(None)), desc(Menu.week_start)).all()
     return templates.TemplateResponse(
+        request,
         "menus.html",
         {
-            "request": request,
             "settings": get_effective_settings(session),
             "menus": rows,
         },
@@ -99,9 +99,9 @@ def menus(request: Request, session: Session = Depends(get_session)):
 @router.get("/users", response_class=HTMLResponse)
 def users_page(request: Request, session: Session = Depends(get_session)):
     return templates.TemplateResponse(
+        request,
         "users.html",
         {
-            "request": request,
             "settings": get_effective_settings(session),
         },
     )
