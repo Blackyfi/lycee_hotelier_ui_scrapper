@@ -179,9 +179,9 @@ def _apply_command(action: str, token: str, from_addr: str) -> bool:
                 user.email,
                 from_addr,
             )
-        # Reply to the from-address if present, else to the user's registered email.
-        reply_to = from_addr or user.email
-        _send_confirmation(reply_to, action, user.name)
+        # Confirm to the registered address only: From is unauthenticated, and replying there
+        # would tell whoever holds the token the subscriber's name.
+        _send_confirmation(user.email, action, user.name)
     if restarted_id is not None:
         send_welcome_calendar(restarted_id)  # after commit, so it sees enabled=True
     return True
