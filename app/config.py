@@ -7,6 +7,9 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+_PLACEHOLDER_ADMIN_TOKEN = "change-me-please"
+
+
 def _default_data_dir() -> Path:
     # Default to the repo-local data directory for non-Docker runs.
     return Path(__file__).resolve().parent.parent / "data"
@@ -21,7 +24,7 @@ class Settings(BaseSettings):
     )
 
     app_port: int = 8000
-    admin_token: str = "change-me-please"
+    admin_token: str = _PLACEHOLDER_ADMIN_TOKEN
     log_level: str = "INFO"
     tz: str = "Europe/Paris"
     public_base_url: str = ""
@@ -69,6 +72,16 @@ class Settings(BaseSettings):
         "https://www.covermanager.com/reserve/module_restaurant/restaurant-restaurant-d-application-d-occitanie/french"
     )
     site_root: str = "https://www.hoteloccitanietoulouse.com"
+
+    @property
+    def admin_token_problem(self) -> str | None:
+        """Why ADMIN_TOKEN can't be used, or None. The shipped placeholder counts as unset."""
+        token = self.admin_token.strip()
+        if not token or token == _PLACEHOLDER_ADMIN_TOKEN:
+            return "ADMIN_TOKEN is not set (still the placeholder)"
+        if len(token) < 16:
+            return "ADMIN_TOKEN is too short (16 characters minimum)"
+        return None
 
     @property
     def db_path(self) -> Path:

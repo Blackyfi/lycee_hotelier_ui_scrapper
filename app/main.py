@@ -25,6 +25,8 @@ def _configure_logging(level: str) -> None:
 async def lifespan(app: FastAPI):
     settings = get_settings()
     _configure_logging(settings.log_level)
+    if settings.admin_token_problem:
+        raise RuntimeError(f"{settings.admin_token_problem}: generate one with `openssl rand -hex 24`")
     init_db()
     start_scheduler()
     try:

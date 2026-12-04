@@ -124,7 +124,7 @@ canonical list.
 |---------------------------|--------------------------|---------|
 | `APP_PORT`                | `8000`                   | Host port mapped to the container. |
 | `PUBLIC_BASE_URL`         | -                        | Optional externally reachable base URL used in Google Chat dashboard links, e.g. `https://gx10-d4bc:8765`. |
-| `ADMIN_TOKEN`             | `change-me-please`       | Shared secret for write APIs (user CRUD, force-scrape, test notif). |
+| `ADMIN_TOKEN`             | *(required)*             | Shared secret for write APIs (user CRUD, force-scrape, test notif). The app won't start with the placeholder or < 16 chars. |
 | `TLS_MOUNT_SOURCE`        | `./tls`                  | Host directory mounted read-only into the container at `/tls`. |
 | `TLS_CERT_FILE`           | -                        | Optional certificate file path inside the container. Enables HTTPS when paired with `TLS_KEY_FILE`. |
 | `TLS_KEY_FILE`            | -                        | Optional private key path inside the container. Enables HTTPS when paired with `TLS_CERT_FILE`. |

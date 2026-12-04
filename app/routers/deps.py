@@ -11,8 +11,8 @@ def require_admin(
     settings: Settings = Depends(get_settings),
     x_admin_token: str | None = Header(default=None, alias="X-Admin-Token"),
 ) -> None:
-    if not settings.admin_token:
-        # Refuse rather than accidentally match an empty token against the Header default (None).
+    if settings.admin_token_problem:
+        # Refuse rather than accept an empty or publicly known placeholder token.
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="admin token not configured",
