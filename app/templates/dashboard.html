@@ -130,11 +130,11 @@
     </div>
     {% set src = (upcoming_menu[0].lunch or upcoming_menu[0].dinner).source_url %}
     <div class="text-xs mt-3">
-      <a href="{{ src }}" target="_blank" rel="noopener" class="text-amber-600 hover:underline">Menu complet ↗</a>
+      <a href="{{ src|http_url }}" target="_blank" rel="noopener" class="text-amber-600 hover:underline">Menu complet ↗</a>
     </div>
   {% elif current_menu %}
     <div class="text-sm text-stone-600 mb-2">
-      <a href="{{ current_menu.page_url }}" target="_blank" class="hover:underline">
+      <a href="{{ current_menu.page_url|http_url }}" target="_blank" class="hover:underline">
         {{ current_menu.title }} ↗
       </a>
     </div>
@@ -143,7 +143,7 @@
            alt="{{ current_menu.title }}"
            class="rounded-md border border-stone-200 max-w-full">
     {% elif current_menu.image_url %}
-      <img src="{{ current_menu.image_url }}" alt="{{ current_menu.title }}"
+      <img src="{{ current_menu.image_url|http_url }}" alt="{{ current_menu.title }}"
            class="rounded-md border border-stone-200 max-w-full">
     {% else %}
       <p class="text-stone-500 text-sm">Image du menu pas encore récupérée.</p>

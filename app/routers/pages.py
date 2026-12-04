@@ -25,6 +25,15 @@ templates = Jinja2Templates(directory=str(_TEMPLATES_DIR))
 templates.env.globals["browser_iso"] = browser_iso
 
 
+def _http_url(url: str | None) -> str:
+    """Scraped links are third-party data: only http(s) may reach an href/src (no javascript:)."""
+    url = (url or "").strip()
+    return url if url.lower().startswith(("https://", "http://")) else "#"
+
+
+templates.env.filters["http_url"] = _http_url
+
+
 def _upcoming_menu(session: Session, n_days: int = 5) -> list[dict]:
     """Next n served days from today with their lunch/dinner dishes, from the parsed menu PDFs."""
     today = datetime.now(ZoneInfo(get_settings().tz)).date()

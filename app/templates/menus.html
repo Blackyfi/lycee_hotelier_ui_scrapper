@@ -22,12 +22,12 @@
           <img src="/menu_image/{{ m.image_filename }}" alt="{{ m.title }}"
                class="w-full rounded-md border border-stone-200">
         {% elif m.image_url %}
-          <img src="{{ m.image_url }}" alt="{{ m.title }}" class="w-full rounded-md border border-stone-200">
+          <img src="{{ m.image_url|http_url }}" alt="{{ m.title }}" class="w-full rounded-md border border-stone-200">
         {% else %}
           <p class="text-stone-500 text-sm">Image non disponible.</p>
         {% endif %}
         <div class="mt-2 text-xs">
-          <a href="{{ m.page_url }}" target="_blank" class="text-amber-600 hover:underline">Page d'origine ↗</a>
+          <a href="{{ m.page_url|http_url }}" target="_blank" class="text-amber-600 hover:underline">Page d'origine ↗</a>
         </div>
       </article>
     {% endfor %}

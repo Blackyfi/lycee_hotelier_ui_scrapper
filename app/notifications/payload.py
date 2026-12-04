@@ -82,7 +82,7 @@ class NotifPayload:
                         + "".join(
                             f'<span style="display:inline-block;padding:3px 7px;margin:2px;'
                             f"background:#fff3bf;border-radius:6px;font-family:monospace;"
-                            f'font-size:13px">{t}</span>'
+                            f'font-size:13px">{escape(t)}</span>'
                             for t in s.times
                         )
                         + "</div>"
@@ -113,12 +113,12 @@ class NotifPayload:
         maps_button = ""
         if self.maps_url:
             addr_line = (
-                f'<span style="color:#57534e;font-size:13px;margin-left:8px">{self.address}</span>'
+                f'<span style="color:#57534e;font-size:13px;margin-left:8px">{escape(self.address)}</span>'
                 if self.address
                 else ""
             )
             maps_button = (
-                f'<a href="{self.maps_url}" '
+                f'<a href="{escape(self.maps_url)}" '
                 f'style="display:inline-block;padding:10px 16px;margin-left:8px;'
                 f"background:#fff;color:#1c1917;border:1px solid #d6d3d1;"
                 f'text-decoration:none;border-radius:6px;font-weight:600">'
@@ -139,10 +139,10 @@ class NotifPayload:
                 "(pas une réponse — le sujet de réponse commence par <em>Re:</em>) à cette adresse "
                 "avec pour sujet :<br>"
                 f'<code style="background:#f5f5f4;padding:2px 6px;border-radius:4px">'
-                f"STOP {self.unsubscribe_token}</code><br>"
+                f"STOP {escape(self.unsubscribe_token)}</code><br>"
                 "Pour les réactiver, même principe avec : "
                 f'<code style="background:#f5f5f4;padding:2px 6px;border-radius:4px">'
-                f"START {self.unsubscribe_token}</code>"
+                f"START {escape(self.unsubscribe_token)}</code>"
                 "</p>"
             )
         return f"""<!doctype html>
@@ -150,7 +150,7 @@ class NotifPayload:
   <p>{intro}</p>
   {"".join(blocks)}
   {menu_links}
-  <p style="margin-top:18px"><a href="{self.booking_url}"
+  <p style="margin-top:18px"><a href="{escape(self.booking_url)}"
         style="display:inline-block;padding:10px 16px;background:#f1c40f;color:#000;
                text-decoration:none;border-radius:6px;font-weight:600">
     Réserver maintenant
