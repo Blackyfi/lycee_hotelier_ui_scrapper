@@ -274,7 +274,7 @@ Two side processes sit outside the main scrape loop:
 ```mermaid
 flowchart LR
     subgraph User-facing
-        UI[Browser dashboard<br/>Tailwind + HTMX + Chart.js]
+        UI[Browser dashboard<br/>Tailwind + Chart.js, self-hosted]
     end
     subgraph Container
         API[FastAPI /api/*]

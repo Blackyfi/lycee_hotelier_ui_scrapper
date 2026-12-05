@@ -275,7 +275,7 @@ marks the message read.
 ```
 
 Stack: **FastAPI** · **SQLAlchemy 2** · **APScheduler** · **Playwright** ·
-**httpx** · **BeautifulSoup** · **Jinja2** · **Tailwind CDN** · **Chart.js**.
+**httpx** · **BeautifulSoup** · **Jinja2** · **Tailwind** · **Chart.js** (both vendored in `app/static/vendor`).
 
 The base image is `mcr.microsoft.com/playwright/python` so all the system
 dependencies for headless Chromium are pre-installed.
@@ -333,8 +333,8 @@ All `POST/PATCH/DELETE` endpoints require `X-Admin-Token: <ADMIN_TOKEN>`.
   spaces.
 - **GChat webhook 403**: re-create the webhook in the Space's "Manage
   webhooks" panel; old URLs can be revoked.
-- **Tailwind warning in console**: we use the Tailwind Play CDN for zero-
-  build simplicity. It's fine for personal use.
+- **Tailwind warning in console**: we self-host the Tailwind Play runtime
+  for zero-build simplicity. It's fine for personal use.
 
 ---
 
