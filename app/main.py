@@ -52,8 +52,9 @@ def _content_security_policy() -> str:
     # Scripts only from our own origin (vendored in app/static, no inline JS or handlers), so a
     # third-party CDN or an injected tag can't read the admin token kept in localStorage.
     # Inline styles stay allowed: the Tailwind runtime injects a <style> element.
-    site = urlsplit(get_settings().site_root)
-    menu_images = f"{site.scheme}://{site.netloc}" if site.netloc else ""
+    # Host only, no scheme: matches the page's own scheme, so an http:// SITE_ROOT still lets
+    # the https dashboard show (upgraded) menu images from the hotel site.
+    menu_images = urlsplit(get_settings().site_root).netloc
     return "; ".join(
         [
             "default-src 'self'",
