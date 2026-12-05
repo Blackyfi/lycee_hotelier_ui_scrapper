@@ -1,4 +1,5 @@
-FROM mcr.microsoft.com/playwright/python:v1.65.3-noble
+# Pinned by digest: bump the tag and digest together (docker buildx imagetools inspect <tag>).
+FROM mcr.microsoft.com/playwright/python:v1.65.3-noble@sha256:480ed4660a817474a498c4d4f8cd58871a6d4354e57aa048d8ed53c3f2cc17f6
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -24,8 +25,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY scripts ./scripts
 
+# Code stays root-owned: the runtime user (1000) can write only to /data and /tls.
 RUN mkdir -p ${DATA_DIR}/menu_images /tls \
-    && chown -R 1000:1000 ${APP_HOME} ${DATA_DIR} /tls \
+    && chown -R 1000:1000 ${DATA_DIR} /tls \
+    && chmod -R a+rX ${APP_HOME} \
     && chmod +x ./scripts/start.sh
 
 USER 1000

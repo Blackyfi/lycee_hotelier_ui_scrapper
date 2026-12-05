@@ -1,5 +1,7 @@
 {
 	https_port 8443
+	# Read-only container: don't try to add the local CA to the container's own trust store.
+	skip_install_trust
 
 	servers :8443 {
 		protocols h1 h2
