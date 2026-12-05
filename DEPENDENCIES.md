@@ -39,17 +39,16 @@ license. SPDX identifiers are used where possible.
 | Python 3   | base image `mcr.microsoft.com/playwright/python:v1.65.3-noble` | PSF-2.0 | Container interpreter.                              |
 | Ubuntu Noble (24.04) | base image                          | various (mostly MIT/BSD/GPL)  | Container OS.                                          |
 
-## Front-end (loaded over CDN — no build step)
+## Front-end (vendored in `app/static/vendor/` — no CDN, no build step)
 
-| Asset            | Version  | License        | URL                                                            |
-|------------------|----------|----------------|----------------------------------------------------------------|
-| Tailwind CSS     | Play CDN | MIT            | `https://cdn.tailwindcss.com`                                  |
-| HTMX             | 1.9.12   | 0BSD           | `https://unpkg.com/htmx.org@1.9.12`                            |
-| Chart.js         | 4.4.7    | MIT            | `https://cdn.jsdelivr.net/npm/chart.js@4.4.7/.../chart.umd.min.js` |
+| Asset            | Version  | License        | Source                                                          |
+|------------------|----------|----------------|-----------------------------------------------------------------|
+| Tailwind CSS     | 3.4.17 (Play runtime) | MIT | `https://cdn.tailwindcss.com/3.4.17`                     |
+| Chart.js         | 4.4.7    | MIT            | npm `chart.js@4.4.7` → `dist/chart.umd.js` (tarball integrity checked) |
 
-If you'd rather vendor these instead of using CDNs, drop the files into
-`app/static/` and update the `<script>` / `<link>` tags in
-`app/templates/base.html` (and `analysis.html` for Chart.js).
+They are served from our own origin so the Content-Security-Policy can be
+`script-src 'self'`. To upgrade, replace the file and update the `<script>`
+tag in `app/templates/base.html` (Tailwind) or `analysis.html` (Chart.js).
 
 ## License compatibility
 

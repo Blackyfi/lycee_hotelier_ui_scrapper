@@ -3,8 +3,9 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
@@ -45,6 +46,37 @@ app = FastAPI(
     redoc_url=None,
     openapi_url=None,
 )
+
+
+def _content_security_policy() -> str:
+    # Scripts only from our own origin (vendored in app/static, no inline JS or handlers), so a
+    # third-party CDN or an injected tag can't read the admin token kept in localStorage.
+    # Inline styles stay allowed: the Tailwind runtime injects a <style> element.
+    site = urlsplit(get_settings().site_root)
+    menu_images = f"{site.scheme}://{site.netloc}" if site.netloc else ""
+    return "; ".join(
+        [
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self' 'unsafe-inline'",
+            f"img-src 'self' data: {menu_images}".strip(),
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        ]
+    )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("Content-Security-Policy", _content_security_policy())
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
 
 _static_dir = Path(__file__).resolve().parent / "static"
 if _static_dir.is_dir():
